@@ -2,7 +2,7 @@
 // Ensures both Audienceful (real browser headers) and Google Sheets receive submissions,
 // surviving tab closures and avoiding bot-protection blocks.
 
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9frOXe9ti6w7Z4ZFyLrFzt1_PS4-lFBkbcAJjiQslEhjfIlQRD9HQM5b1J4ByXfvi/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyzizc_QGW_ovOiTOm5FWMH1f8YVoRtVauPKC8M_zJmXb1Cr8I927fgjmynZ4FxKcmX/exec';
 const AUDIENCEFUL_URL = 'https://app.audienceful.com/api/subscribe/MmBamKh8nFJVSJZuQrNPMi/';
 
 document.addEventListener('DOMContentLoaded', () => {
