@@ -29,14 +29,14 @@
 
   function triggerOrbit() {
     const stage = document.querySelector('.hero .motion-hero-stage');
+    if (!stage) return;
+
     toast('Orbital systems engaged.');
 
     if (!html.classList.contains('motion-ok')) {
       temporaryMotion = true;
       html.classList.add('motion-ok');
     }
-
-    if (!stage) return;
 
     stage.classList.remove('is-orbiting');
     void stage.offsetWidth;
