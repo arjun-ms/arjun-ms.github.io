@@ -1,0 +1,107 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  activeNav?: 'home' | 'blogs' | 'projects' | 'about' | 'refer';
+  extraCss?: string[];
+  basePath?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = "Arjun M S - Backend & AI Engineer",
+  description = "Backend and AI Engineer building low-latency APIs, RAG pipelines, and data systems.",
+  activeNav = 'home',
+  extraCss = [],
+  basePath = '',
+  noindex = false
+} = Astro.props;
+
+const withBase = (path: string) => {
+  if (!path.startsWith('/')) return path;
+  return `${basePath}${path}`;
+};
+
+const site = Astro.site ?? new URL('https://arjun-ms.github.io');
+const canonicalURL = new URL(Astro.url.pathname, site).href;
+const ogImageURL = new URL('/assets/og-image.jpg', site).href;
+const ogType = activeNav === 'home' ? 'profile' : 'website';
+
+import PostHog from '../components/posthog.astro';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <link rel="canonical" href={canonicalURL}>
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}>
+
+    <!-- Open Graph / link previews -->
+    <meta property="og:type" content={ogType}>
+    <meta property="og:site_name" content="Arjun M S">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={canonicalURL}>
+    <meta property="og:image" content={ogImageURL}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Arjun M S logo">
+    {ogType === 'profile' && (
+      <>
+        <meta property="profile:first_name" content="Arjun">
+        <meta property="profile:last_name" content="M S">
+      </>
+    )}
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={title}>
+    <meta name="twitter:description" content={description}>
+    <meta name="twitter:image" content={ogImageURL}>
+    <meta name="twitter:image:alt" content="Arjun M S logo">
+    <link rel="icon" type="image/png" href="/assets/arjun-icon-bw.png">
+    <!-- FontAwesome for Social Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href={withBase('/style.css')}>
+    <link rel="stylesheet" href={withBase('/motion.css')}>
+    {extraCss.map(css => (
+      <link rel="stylesheet" href={withBase(css)}>
+    ))}
+    <PostHog />
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <a href={withBase('/')} style="display: flex; align-items: center; gap: 10px;">
+                    <img src="/assets/arjun-logo.png" alt="Arjun Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                    <span style="display:none; font-family: cursive;">Arjun</span>
+                </a>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href={withBase('/')} class={activeNav === 'home' ? 'active' : ''}>Home</a></li>
+                    <li><a href={withBase('/blogs')} class={activeNav === 'blogs' ? 'active' : ''}>Blogs</a></li>
+                    <li><a href={withBase('/projects')} class={activeNav === 'projects' ? 'active' : ''}>Projects</a></li>
+                    <li><a href={withBase('/about')} class={activeNav === 'about' ? 'active' : ''}>About</a></li>
+                    <li><a href={withBase('/refer')} class={activeNav === 'refer' ? 'active' : ''}>Refer</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main>
+            <slot />
+        </main>
+
+        <footer>
+            <p>&copy; 2026 Arjun M S. All rights reserved.</p>
+        </footer>
+    </div>
+    <script src={withBase('/script.js')} is:inline></script>
+    <script src={withBase('/motion.js')} is:inline></script>
+</body>
+</html>
