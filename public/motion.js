@@ -67,11 +67,16 @@
   if (reduced) {
     html.classList.add('motion-reduced');
 
-    const mountToggle = () => installToggle(false);
+    const mountReduced = () => {
+      installToggle(false);
+      ensureHeroStages();
+      initOrbitTap();
+    };
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', mountToggle, { once: true });
+      document.addEventListener('DOMContentLoaded', mountReduced, { once: true });
     } else {
-      mountToggle();
+      mountReduced();
     }
 
     return;
@@ -136,29 +141,34 @@
     });
   }
 
-  function initHero() {
-    document.querySelectorAll('.hero h1').forEach(splitWords);
-
-    if (!supportsHover) return;
-
+  function ensureHeroStages() {
     document.querySelectorAll('.hero').forEach((hero) => {
       if (hero.dataset.motionHero === 'true') return;
       hero.dataset.motionHero = 'true';
 
-      if (!hero.querySelector('.motion-hero-stage')) {
-        const stage = document.createElement('div');
-        stage.className = 'motion-hero-stage';
-        stage.setAttribute('aria-hidden', 'true');
-        stage.innerHTML = [
-          '<span class="motion-orbit motion-orbit--a"></span>',
-          '<span class="motion-orbit motion-orbit--b"></span>',
-          '<span class="motion-orb"></span>',
-          '<span class="motion-spark motion-spark--a"></span>',
-          '<span class="motion-spark motion-spark--b"></span>',
-        ].join('');
-        hero.prepend(stage);
-      }
+      if (hero.querySelector('.motion-hero-stage')) return;
 
+      const stage = document.createElement('div');
+      stage.className = 'motion-hero-stage';
+      stage.setAttribute('aria-hidden', 'true');
+      stage.innerHTML = [
+        '<span class="motion-orbit motion-orbit--a"></span>',
+        '<span class="motion-orbit motion-orbit--b"></span>',
+        '<span class="motion-orb"></span>',
+        '<span class="motion-spark motion-spark--a"></span>',
+        '<span class="motion-spark motion-spark--b"></span>',
+      ].join('');
+      hero.prepend(stage);
+    });
+  }
+
+  function initHero() {
+    document.querySelectorAll('.hero h1').forEach(splitWords);
+    ensureHeroStages();
+
+    if (!supportsHover) return;
+
+    document.querySelectorAll('.hero').forEach((hero) => {
       const stage = hero.querySelector('.motion-hero-stage');
       if (!stage) return;
 
@@ -433,6 +443,58 @@
     });
   }
 
+  function initOrbitTap() {
+    document.querySelectorAll('.motion-hero-stage').forEach((stage) => {
+      if (stage.dataset.motionTap === 'true') return;
+      stage.dataset.motionTap = 'true';
+
+      stage.removeAttribute('aria-hidden');
+      stage.setAttribute('role', 'button');
+      stage.setAttribute('tabindex', '0');
+      stage.setAttribute('aria-label', 'Trigger orbit animation');
+
+      let lastTap = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let dragged = false;
+
+      stage.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+        const now = Date.now();
+        const withinTime = now - lastTap <= 320;
+        const withinDistance =
+          Math.hypot(event.clientX - lastX, event.clientY - lastY) <= 32;
+
+        if (withinTime && withinDistance && !dragged) {
+          triggerOrbit();
+          lastTap = 0;
+          dragged = false;
+          return;
+        }
+
+        lastTap = now;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        dragged = false;
+      });
+
+      stage.addEventListener('pointermove', (event) => {
+        if (!lastTap) return;
+
+        if (Math.hypot(event.clientX - lastX, event.clientY - lastY) > 32) {
+          dragged = true;
+        }
+      });
+
+      stage.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        triggerOrbit();
+      });
+    });
+  }
+
   function installToggle(enabled) {
     if (document.querySelector('[data-motion-toggle]')) return;
 
@@ -537,6 +599,7 @@
   function init() {
     initProgress();
     initHero();
+    initOrbitTap();
     initReveal();
     initTilt();
     initMagnetic();
