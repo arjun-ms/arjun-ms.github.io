@@ -1,0 +1,134 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+const basePath = '/v1';
+const whatsappPrefillAbout = 'Hi Arjun! Saw your portfolio\n[tell me more on where you are from and what you do]';
+---
+
+<Layout title="About - Arjun M S" activeNav="about" extraCss={['/about.css']} basePath={basePath} noindex={true}>
+    <WhatsAppBubble prefill={whatsappPrefillAbout} />
+    <section class="about-hero" aria-label="Introduction">
+        <img src="/assets/ARJUN_MS.jpg" alt="Arjun M S smiling" class="about-hero-image">
+        <div class="about-hero-overlay">
+            <!-- <h1 class="about-hero-title">The curious guy who learns hard, plays hard, and builds with care.</h1> -->
+            <h1 class="about-hero-title">Arjun M S</h1>
+            <!-- <p class="about-hero-subtitle">
+                A Curious Guy who loves to tinker with tech &amp; build products with care.
+            </p> -->
+            <p class="about-hero-subtitle" aria-label="People, Solutions, Engineer">
+                <span>People</span>
+                <span class="about-hero-subtitle-dot" aria-hidden="true">•</span>
+                <span>Solutions</span>
+                <span class="about-hero-subtitle-dot" aria-hidden="true">•</span>
+                <span>Engineer</span>
+            </p>
+        </div>
+    </section>
+
+    <section class="about-story" aria-label="About Arjun">
+        <p class="about-bio">
+            I’m a Fullstack and AI engineer, and honestly, the curious guy in most rooms. I like taking systems apart, understanding why they work, and rebuilding them better. I care about the people using what I build, so I try to make things reliable, clear, and genuinely helpful.
+        </p>
+        <p class="about-bio">
+            Off the screen, I’m a football player. The pitch taught me how to show up for my team, stay calm under pressure, and keep moving with grit when the game gets messy. That same energy shapes how I build: confident in my craft, humble enough to keep learning, and always ready to work with others.
+        </p>
+
+        <!-- <div class="about-pillars">
+            <article class="about-pillar">
+                <p class="about-pillar-label">Curiosity</p>
+                <h3 class="about-pillar-title">Always asking why</h3>
+                <p class="about-pillar-text">I love digging into how things work, from tricky bugs to big systems, and learning something new along the way.</p>
+            </article>
+            <article class="about-pillar">
+                <p class="about-pillar-label">Football</p>
+                <h3 class="about-pillar-title">Built on the pitch</h3>
+                <p class="about-pillar-text">Playing football taught me teamwork, discipline, grit, and resilience - lessons I carry into every project and collaboration.</p>
+            </article>
+            <article class="about-pillar">
+                <p class="about-pillar-label">Technology</p>
+                <h3 class="about-pillar-title">Built for people</h3>
+                <p class="about-pillar-text">I build Fullstack and AI systems with care, focusing on tools that are useful, dependable, and human-friendly.</p>
+            </article>
+        </div> -->
+    </section>
+
+    <hr class="about-divider">
+
+    <!-- Skills Section -->
+    <section class="about-section">
+        <h2 class="about-section-title">Skills</h2>
+        <div class="about-tags">
+            <span class="about-tag">Python</span>
+            <span class="about-tag">SQL (MySQL, PostgreSQL)</span>
+            <span class="about-tag">FastAPI</span>
+            <span class="about-tag">Docker</span>
+            <span class="about-tag">Vector DBs (Chroma, Qdrant)</span>
+            <span class="about-tag">RAG Pipelines</span>
+            <span class="about-tag">AWS (Lambda, S3)</span>
+            <span class="about-tag">JavaScript / React.js</span>
+            <span class="about-tag">LangChain</span>
+            <span class="about-tag">C/C++</span>
+        </div>
+    </section>
+
+    <hr class="about-divider">
+
+    <!-- Experience Section -->
+    <section class="about-section">
+        <h2 class="about-section-title">Experience</h2>
+
+        <ul class="about-experience-list">
+            <li class="about-experience-item">
+                <div class="about-exp-header">
+                    <span class="about-exp-role">AI Developer Consultant</span>
+                    <span class="about-current-badge">Current</span>
+                </div>
+                <p class="about-exp-company">The Apprentice Project (TAP)</p>
+                <p class="about-exp-desc">Developing AI-driven solutions and webhook pipelines to improve personalized learning experiences.</p>
+            </li>
+
+            <li class="about-experience-item">
+                <div class="about-exp-header">
+                    <span class="about-exp-role">AI Researcher</span>
+                </div>
+                <p class="about-exp-company">DocketGo</p>
+                <p class="about-exp-desc">Researched Vector databases and hybrid retrieval for legal systems. Improved law point extraction accuracy by 25%.</p>
+            </li>
+
+            <li class="about-experience-item">
+                <div class="about-exp-header">
+                    <span class="about-exp-role">Discord Bot Dev & Interest Group Lead</span>
+                </div>
+                <p class="about-exp-company">GTech Mulearn</p>
+                <p class="about-exp-desc">Integrated chat moderation features enhancing UX for 16000+ members.</p>
+            </li>
+
+            <li class="about-experience-item">
+                <div class="about-exp-header">
+                    <span class="about-exp-role">Campus Lead</span>
+                </div>
+                <p class="about-exp-company">TinkerHub Foundation</p>
+                <p class="about-exp-desc">Managed a team to oversee development and engagement of 150+ students.</p>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Tactile Keycap / Command Bar -->
+    <section class="about-resume-command-wrap" aria-label="Resume">
+        <a
+            href="https://dub.sh/arjun-ms-resume"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="about-resume-command"
+        >
+            <span class="about-command-left">
+                <span class="about-command-prompt" aria-hidden="true">$</span>
+                <span class="about-command-text">open arjun-ms-resume.pdf</span>
+            </span>
+            <kbd class="about-command-keycap">
+                <span>Resume</span>
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </kbd>
+        </a>
+    </section>
+</Layout>

@@ -1,0 +1,105 @@
+---
+interface Props {
+    prefill?: string;
+}
+
+const { prefill = '' } = Astro.props;
+const whatsappNumber = String(import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? '');
+const whatsappHref = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(prefill)}`
+    : `https://wa.me/${whatsappNumber}`;
+---
+
+{whatsappNumber && (
+    <a
+        id="whatsapp-bubble"
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="whatsapp-bubble"
+        aria-label="Chat on WhatsApp"
+    >
+        <i class="fa-brands fa-whatsapp whatsapp-bubble-icon" aria-hidden="true"></i>
+    </a>
+)}
+
+<style>
+    .whatsapp-bubble {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        z-index: 70;
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--accent-color);
+        color: #fff;
+        box-shadow: 0 12px 32px rgba(124, 58, 237, 0.35);
+        opacity: 0;
+        transform: translateY(100%);
+        pointer-events: none;
+        transition:
+            opacity 360ms var(--motion-ease, ease),
+            transform 420ms var(--motion-ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+    }
+
+    .whatsapp-bubble.visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+
+    .whatsapp-bubble:focus-visible {
+        outline: 2px solid var(--accent-color);
+        outline-offset: 3px;
+    }
+
+    .whatsapp-bubble-icon {
+        font-size: 1.6rem;
+        line-height: 1;
+    }
+
+    @media (max-width: 640px) {
+        .whatsapp-bubble {
+            bottom: 1.25rem;
+            right: 1rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .whatsapp-bubble {
+            transition: none;
+        }
+    }
+</style>
+
+<script is:inline>
+    const bubble = document.getElementById('whatsapp-bubble');
+    if (bubble) {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        bubble.classList.add('visible');
+                        observer.disconnect();
+                    }
+                });
+            },
+            { rootMargin: '0px 0px 30% 0px' }
+        );
+        observer.observe(bubble);
+
+        bubble.addEventListener('click', () => {
+            const w = window as unknown as {
+                posthog?: { capture?: (event: string, properties?: Record<string, unknown>) => void };
+            };
+            w.posthog?.capture?.('whatsapp_click', {
+                page: window.location.pathname,
+                source: 'floating_bubble',
+            });
+        });
+    }
+</script>
