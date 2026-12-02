@@ -2,9 +2,10 @@
 import Layout from '../../layouts/Layout.astro';
 import ReferContent from '../../components/ReferContent.astro';
 import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import { WHATSAPP_PROMPT } from '../../lib/whatsapp';
 
 const basePath = '/v1';
-const whatsappPrefillRefer = 'Hi Arjun! Got your referral question\n[tell me more on where you are from and what you do]';
+const whatsappPrefillRefer = `Hi Arjun! Got your referral question\n${WHATSAPP_PROMPT}`;
 ---
 
 <Layout title="Refer a project - Arjun M S" description="Share your referral link and earn a fee when someone hires Arjun M S for backend or AI work." activeNav="refer" basePath={basePath} noindex={true}>

@@ -2,11 +2,12 @@
 import Layout from '../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import { WHATSAPP_PROMPT } from '../../lib/whatsapp';
 
 const posts = await getCollection('posts');
 posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 const basePath = '/v1';
-const whatsappPrefillBlogs = 'Hi Arjun! Read your blog post\n[tell me more on where you are from and what you do]';
+const whatsappPrefillBlogs = `Hi Arjun! Read your blog post\n${WHATSAPP_PROMPT}`;
 ---
 
 <Layout title="Blogs - Arjun M S" activeNav="blogs" basePath={basePath} noindex={true}>

@@ -37,13 +37,10 @@ const whatsappHref = whatsappNumber
         justify-content: center;
         background-color: var(--accent-color);
         color: #fff;
-        box-shadow: 0 12px 32px rgba(124, 58, 237, 0.35);
+        box-shadow: 0 12px 32px color-mix(in srgb, var(--accent-color) 35%, transparent);
         opacity: 0;
         transform: translateY(100%);
         pointer-events: none;
-        transition:
-            opacity 360ms var(--motion-ease, ease),
-            transform 420ms var(--motion-ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
     }
 
     .whatsapp-bubble.visible {
@@ -52,14 +49,52 @@ const whatsappHref = whatsappNumber
         pointer-events: auto;
     }
 
+    html.motion-ok .whatsapp-bubble {
+        transition:
+            opacity var(--motion-fast) var(--motion-ease),
+            transform var(--motion-mid) var(--motion-ease-spring);
+    }
+
     .whatsapp-bubble:focus-visible {
         outline: 2px solid var(--accent-color);
         outline-offset: 3px;
     }
 
+    html.motion-ok .whatsapp-bubble:hover::after,
+    html.motion-ok .whatsapp-bubble:focus-within::after {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    .whatsapp-bubble::after {
+        content: 'Prefer chat?';
+        position: absolute;
+        bottom: calc(100% + 0.75rem);
+        right: 0;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: #111827;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 500;
+        white-space: nowrap;
+        opacity: 0;
+        translate: 0 4px;
+        pointer-events: none;
+        transition:
+            opacity 180ms var(--motion-ease),
+            translate 180ms var(--motion-ease);
+    }
+
     .whatsapp-bubble-icon {
         font-size: 1.6rem;
         line-height: 1;
+    }
+
+    @media (hover: none) {
+        .whatsapp-bubble::after {
+            display: none;
+        }
     }
 
     @media (max-width: 640px) {
@@ -68,38 +103,4 @@ const whatsappHref = whatsappNumber
             right: 1rem;
         }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        .whatsapp-bubble {
-            transition: none;
-        }
-    }
 </style>
-
-<script is:inline>
-    const bubble = document.getElementById('whatsapp-bubble');
-    if (bubble) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        bubble.classList.add('visible');
-                        observer.disconnect();
-                    }
-                });
-            },
-            { rootMargin: '0px 0px 30% 0px' }
-        );
-        observer.observe(bubble);
-
-        bubble.addEventListener('click', () => {
-            const w = window as unknown as {
-                posthog?: { capture?: (event: string, properties?: Record<string, unknown>) => void };
-            };
-            w.posthog?.capture?.('whatsapp_click', {
-                page: window.location.pathname,
-                source: 'floating_bubble',
-            });
-        });
-    }
-</script>

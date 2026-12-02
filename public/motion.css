@@ -793,6 +793,10 @@ html.motion-ok .subscribe-success {
 }
 
 @media (max-width: 720px) {
+  .motion-toast {
+    bottom: 5.5rem;
+  }
+
   html.motion-ok .motion-reveal {
     translate: 0 14px;
   }

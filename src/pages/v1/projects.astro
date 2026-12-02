@@ -1,8 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import { WHATSAPP_PROMPT } from '../../lib/whatsapp';
 const basePath = '/v1';
-const whatsappPrefillProjects = 'Hi Arjun! Came across your projects page\n[tell me more on where you are from and what you do]';
+const whatsappPrefillProjects = `Hi Arjun! Came across your projects page\n${WHATSAPP_PROMPT}`;
 ---
 
 <Layout title="Projects - Arjun M S" activeNav="projects" basePath={basePath} noindex={true}>

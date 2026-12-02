@@ -1,8 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import { WHATSAPP_PROMPT } from '../../lib/whatsapp';
 const basePath = '/v1';
-const whatsappPrefillAbout = 'Hi Arjun! Saw your portfolio\n[tell me more on where you are from and what you do]';
+const whatsappPrefillAbout = `Hi Arjun! Saw your portfolio\n${WHATSAPP_PROMPT}`;
 ---
 
 <Layout title="About - Arjun M S" activeNav="about" extraCss={['/about.css']} basePath={basePath} noindex={true}>
