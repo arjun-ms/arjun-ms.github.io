@@ -509,7 +509,8 @@
     button.title = enabled ? 'Turn visual motion off' : 'Turn visual motion on';
     button.innerHTML =
       '<span class="motion-toggle__dot" aria-hidden="true"></span>' +
-      `<span>Motion ${enabled ? 'on' : 'off'}</span>`;
+      // `<span>Motion ${enabled ? 'on' : 'off'}</span>`;
+      `<span>${enabled ? 'tap for magic' : 'motion off'}</span>`;
 
     button.addEventListener('click', () => {
       try {
