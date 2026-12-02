@@ -342,18 +342,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const whatsappBubble = document.getElementById('whatsapp-bubble');
     if (whatsappBubble) {
-        const whatsappBubbleObserver = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        whatsappBubble.classList.add('visible');
-                        whatsappBubbleObserver.disconnect();
-                    }
-                });
-            },
-            { rootMargin: '0px 0px 400px 0px' }
-        );
-        whatsappBubbleObserver.observe(whatsappBubble);
+        const showWhatsAppBubble = () => {
+            if (window.scrollY > 400) {
+                whatsappBubble.classList.add('visible');
+                window.removeEventListener('scroll', showWhatsAppBubble);
+            }
+        };
+        showWhatsAppBubble();
+        if (!whatsappBubble.classList.contains('visible')) {
+            window.addEventListener('scroll', showWhatsAppBubble, { passive: true });
+        }
     }
 
     document.addEventListener('copy', () => {
