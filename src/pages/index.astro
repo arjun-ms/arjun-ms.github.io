@@ -1,0 +1,75 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const allPosts = await getCollection('posts');
+const featuredPosts = allPosts.filter(p => p.data.featured);
+---
+
+<Layout title="Arjun M S - Backend & AI Engineer" activeNav="home">
+    <div class="hero">
+        <h1>Arjun M S</h1>
+        <p class="tagline">
+            Backend & AI Systems Engineer. I take apart systems, inspect how concurrency and data flow work, and build production tools.
+            <br><br>
+            Reach out anytime to chat.
+        </p>
+        
+        <div class="socials">
+            <a href="mailto:arjunms.official@gmail.com" title="Email"><i class="fa-regular fa-envelope"></i></a>
+            <a href="https://x.com/Arjun_M_S_" target="_blank" title="X / Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="https://linkedin.com/in/the-arjun-ms" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+            <a href="https://github.com/arjun-ms" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
+        </div>
+
+        <div class="cta-group">
+            <a href="https://calendly.com/arjunms-official/lets-catch-up" target="_blank" class="btn btn-primary">Quick Chat?</a>
+            <a href="/projects" class="btn btn-secondary">Explore my builds 🛠️</a>
+        </div>
+    </div>
+
+    <!-- Selected Writing (Ajmal style spotlight) -->
+    <div class="content-divider-wrapper">
+        <div class="scribble-line mb-8"></div>
+
+        <section class="selected-writing" style="margin-bottom: 2.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem;">
+                <h3 style="font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin: 0;">
+                    Selected Writing
+                </h3>
+                <a href="/blogs" style="font-size: 0.85rem; color: var(--accent-color); text-decoration: none;">View all &rarr;</a>
+            </div>
+
+            <div class="blog-list">
+                {featuredPosts.map(post => (
+                    <article class="blog-card" style="margin-bottom: 1.25rem;">
+                        <a href={`/blogs/${post.id}`} class="blog-title" style="font-size: 1.15rem; font-weight: 600;">
+                            {post.data.title}
+                        </a>
+                        <div class="blog-meta-row" style="margin: 0.4rem 0;">
+                            <span class="blog-tag">{post.data.tags[0] || 'Systems'}</span>
+                            <span class="blog-date">{post.data.readTime || '7 min read'}</span>
+                        </div>
+                        <p class="blog-summary" style="margin-top: 0.25rem;">
+                            {post.data.description}
+                        </p>
+                    </article>
+                ))}
+            </div>
+        </section>
+
+        <div class="scribble-line mb-8"></div>
+
+        <section class="newsletter">
+            <h3><i class="fa-regular fa-paper-plane"></i> Subscribe to my newsletter</h3>
+            <p>Posts and updates on what I'm building, delivered to your inbox.</p>
+            <form class="subscribe-form">
+                <input type="email" name="email" placeholder="you@example.com" required>
+                <button type="submit" class="btn btn-primary">Subscribe</button>
+            </form>
+            <div class="subscribe-success" style="display: none; color: var(--accent-color); font-weight: 500; margin-top: 1rem;">
+                <i class="fa-solid fa-check"></i> Thanks for subscribing!
+            </div>
+        </section>
+    </div>
+</Layout>

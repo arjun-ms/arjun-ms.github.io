@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('posts');
+posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<Layout title="Blogs - Arjun M S" activeNav="blogs">
+    <div class="blog-header-container">
+        <h1 class="page-title" style="margin-bottom: 0;">Blogs</h1>
+        <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass" style="color: var(--text-secondary); font-size: 0.8rem;"></i>
+            <input type="text" placeholder="Search blogs..." id="search-input">
+        </div>
+    </div>
+
+    <!-- Blog List Container -->
+    <div id="blog-list-container">
+        <!-- Section: Engineering Deep Dives & Systems -->
+        <div style="margin-bottom: 1.5rem;">
+            <p style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 1rem;">
+                Systems Design & Engineering Deep Dives
+            </p>
+
+            {posts.map(post => (
+                <article class="blog-card" data-title={post.data.title.toLowerCase()} data-tag={post.data.tags.join(' ').toLowerCase()} style="margin-bottom: 1.5rem;">
+                    <a href={`/blogs/${post.id}`} class="blog-title" style="font-size: 1.25rem;">
+                        {post.data.title}
+                    </a>
+                    <div class="blog-meta-row">
+                        <span class="blog-tag">{post.data.tags[0]}</span>
+                        <span class="blog-date">{post.data.readTime || '7 min read'}</span>
+                    </div>
+                    <p class="blog-summary">
+                        {post.data.description}
+                    </p>
+                </article>
+            ))}
+        </div>
+
+        <!-- Static Featured Technical Guide -->
+        <div style="margin-bottom: 2rem;">
+            <p style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 1rem;">
+                Featured Guide
+            </p>
+            <article class="blog-card" data-title="what is pytest: complete guide with best practices" data-tag="tech python testing">
+                <a href="https://www.testmu.ai/learning-hub/pytest-tutorial/" target="_blank" class="blog-title">
+                    What Is pytest: Complete Guide With Best Practices <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.8rem; opacity: 0.6;"></i>
+                </a>
+                <div class="blog-meta-row">
+                    <span class="blog-tag">Testing</span>
+                    <span class="blog-date">Featured</span>
+                </div>
+                <p class="blog-summary">
+                    A comprehensive deep-dive into pytest, one of the most popular testing frameworks for Python. Learn how to write efficient tests, fixtures, and best practices for scalable test suites.
+                </p>
+            </article>
+        </div>
+
+        <div class="scribble-line mb-8"></div>
+
+        <!-- Archive / Earlier Notes Section (Tucked discreetly) -->
+        <section class="archive-section" style="margin-top: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
+                <h3 style="font-size: 1rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">
+                    Earlier Notes & Archive
+                </h3>
+                <a href="https://medium.com/@arjun-ms" target="_blank" style="font-size: 0.85rem; color: var(--accent-color); text-decoration: none;">
+                    Medium profile &rarr;
+                </a>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                Earlier notes, tutorial summaries, and writing published on Medium.
+            </p>
+            <div class="archive-links" style="display: flex; flex-direction: column; gap: 0.6rem;">
+                <a href="https://medium.com/@arjun-ms" target="_blank" class="archive-item" style="color: var(--text-primary); text-decoration: none; font-size: 0.95rem;">
+                    &bull; Natural Language Processing 101 <span style="color: var(--text-secondary); font-size: 0.8rem;">(Medium)</span>
+                </a>
+                <a href="https://medium.com/@arjun-ms" target="_blank" class="archive-item" style="color: var(--text-primary); text-decoration: none; font-size: 0.95rem;">
+                    &bull; From Slow to Speedy: Tips for Making Your Python Code More Efficient <span style="color: var(--text-secondary); font-size: 0.8rem;">(Medium)</span>
+                </a>
+                <a href="https://medium.com/@arjun-ms" target="_blank" class="archive-item" style="color: var(--text-primary); text-decoration: none; font-size: 0.95rem;">
+                    &bull; Build a Command Line Tool to Resize and Change Formats of Images Using Python <span style="color: var(--text-secondary); font-size: 0.8rem;">(Medium)</span>
+                </a>
+                <a href="https://medium.com/@arjun-ms" target="_blank" class="archive-item" style="color: var(--text-primary); text-decoration: none; font-size: 0.95rem;">
+                    &bull; Static Typing VS Dynamic Typing: The Difference Explained <span style="color: var(--text-secondary); font-size: 0.8rem;">(Medium)</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <script is:inline>
+        document.getElementById('search-input')?.addEventListener('keyup', (e) => {
+            const term = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.blog-card');
+            cards.forEach(card => {
+                const title = card.getAttribute('data-title') || '';
+                const tag = card.getAttribute('data-tag') || '';
+                if (title.includes(term) || tag.includes(term)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</Layout>

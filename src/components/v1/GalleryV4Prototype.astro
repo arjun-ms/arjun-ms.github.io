@@ -1,0 +1,847 @@
+---
+/**
+ * THROWAWAY PROTOTYPE: gallery-v4 collage exploration.
+ * Question: "Three collage variants (2 or 3 differently sized photos per row) of the gallery-v4 page, switchable via ?variant=, on /v1/gallery-v4."
+ * Fold the winning variant into a clean production component and move this prototype to a throwaway branch before shipping.
+ */
+import path from 'node:path';
+import PrototypeSwitcher from '../PrototypeSwitcher.astro';
+import { readImageDimensions } from './imageDimensions';
+
+interface Plate {
+  index: number;
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  ratio: number;
+  eager: boolean;
+}
+
+const known: Record<string, { alt: string }> = {
+  '/gallery/00.jpeg': {
+    alt: 'School football team celebrating as Sahodaya champions',
+  },
+  '/gallery/01.jpeg': {
+    alt: 'Sahodaya champion football team group photo',
+  },
+  '/gallery/02.jpeg': {
+    alt: 'Arjun in a casual off-duty photo',
+  },
+  '/gallery/03.jpg': {
+    alt: 'Arjun with Deepu S Nath at the Permute event',
+  },
+  '/gallery/04.jpg': {
+    alt: 'Arjun at the Permute event',
+  },
+};
+
+const modules = import.meta.glob('/public/gallery/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+const exclude = (src: string) => /\/gallery\/(?:misc|extracted\/linkedin\/bad)\/|\/gallery\/IMG_(?:3266|3302)\.jpeg$/i.test(src);
+const toPublicSrc = (file: string) => file.replace('/public', '');
+
+const all = Object.keys(modules)
+  .map(toPublicSrc)
+  .filter((src) => !exclude(src))
+  .sort((a, b) => {
+    const rank = (s: string) => (s.startsWith('/gallery/extracted/linkedin/') ? 2 : s.startsWith('/gallery/extracted/instagram/') ? 1 : 0);
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  });
+
+const seen = new Set<string>();
+const unique = all.filter((src) => {
+  const key = src.toLowerCase();
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+
+const publicRoot = path.join(process.cwd(), 'public');
+
+const plates: Plate[] = unique.map((src, i) => {
+  const dims = readImageDimensions(path.join(publicRoot, src));
+  return {
+    index: i,
+    src,
+    alt: known[src]?.alt || "A moment from Arjun's life outside work",
+    width: dims.width,
+    height: dims.height,
+    ratio: dims.ratio,
+    eager: i < 5,
+  };
+});
+
+/**
+ * Splits items into groups of 2 or 3 according to a repeating pattern,
+ * adjusting the tail so there is never an orphan 1-item row.
+ */
+function chunkWithCounts(items: Plate[], pattern: number[]): Plate[][] {
+  const counts: number[] = [];
+  let cursor = 0;
+  let step = 0;
+
+  while (cursor < items.length) {
+    const remaining = items.length - cursor;
+    if (remaining <= 3) {
+      if (remaining === 1 && counts.length > 0) {
+        const prev = counts[counts.length - 1];
+        if (prev === 3) {
+          counts[counts.length - 1] = 2;
+          counts.push(2);
+        } else {
+          counts[counts.length - 1] = 3;
+        }
+      } else {
+        counts.push(remaining);
+      }
+      break;
+    }
+    const want = pattern[step % pattern.length];
+    counts.push(want);
+    cursor += want;
+    step += 1;
+  }
+
+  const rows: Plate[][] = [];
+  let offset = 0;
+  for (const count of counts) {
+    rows.push(items.slice(offset, offset + count));
+    offset += count;
+  }
+  return rows;
+}
+
+/**
+ * Packs rows of 2 or 3 photos by true orientation-corrected aspect ratio
+ * so wide shots pair in 2s while portraits/squares group in 3s.
+ */
+function packJustifiedRows(items: Plate[]): Plate[][] {
+  const rows: Plate[][] = [];
+  let i = 0;
+  let rowIndex = 0;
+
+  while (i < items.length) {
+    const remaining = items.length - i;
+    if (remaining <= 3) {
+      if (remaining === 1 && rows.length > 0) {
+        const prev = rows[rows.length - 1];
+        if (prev.length === 3) {
+          const moved = prev.pop()!;
+          rows.push([moved, items[i]]);
+        } else {
+          prev.push(items[i]);
+        }
+      } else {
+        rows.push(items.slice(i));
+      }
+      break;
+    }
+
+    if (remaining === 4) {
+      rows.push(items.slice(i, i + 2));
+      rows.push(items.slice(i + 2, i + 4));
+      break;
+    }
+
+    const preferTwo = rowIndex % 2 === 0;
+    const twoSum = items[i].ratio + items[i + 1].ratio;
+    const hasWide = items[i].ratio >= 1.65 || items[i + 1].ratio >= 1.65;
+    const takeCount = hasWide || (preferTwo && twoSum >= 2.15) ? 2 : 3;
+
+    rows.push(items.slice(i, i + takeCount));
+    i += takeCount;
+    rowIndex += 1;
+  }
+
+  return rows;
+}
+
+// Variant A: Alternating 2-up and 3-up asymmetric grid rows (natural uncropped aspect ratios)
+const rowsA = chunkWithCounts(plates, [2, 3, 2, 3]);
+const patternA = ['duo-wide-left', 'trio-center', 'duo-wide-right', 'trio-step-down'] as const;
+
+// Variant B: Natural-aspect justified flex rows (2 or 3 per row, zero crop)
+const rowsB = packJustifiedRows(plates);
+
+// Variant C: Split-stack & staggered offset clusters (natural uncropped aspect ratios)
+const rowsC = chunkWithCounts(plates, [3, 2, 3, 3]);
+const patternC = ['cluster-left-anchor', 'cluster-offset-duo', 'cluster-right-anchor', 'cluster-stepped-trio'] as const;
+
+const switcherVariants = [
+  { key: 'A', label: 'Asymmetric Grid' },
+  { key: 'B', label: 'Justified Aspect' },
+  { key: 'C', label: 'Split-Stack Collage' },
+];
+---
+
+<section class="gallery-page" data-gallery data-variant="flow">
+  <div class="gallery-scroll-progress" aria-hidden="true">
+    <span class="gallery-scroll-progress__bar" data-scroll-progress></span>
+  </div>
+
+  <header class="gallery-hero" data-gallery-hero>
+    <div class="gallery-hero__copy">
+      <p class="gallery-kicker">Beyond the terminal</p>
+      <h1 class="page-title gallery-title">Gallery</h1>
+      <p class="gallery-lede">
+        Not a highlight reel. Just the people, days, and rooms that shaped how I
+        build.
+      </p>
+      <p class="gallery-sub">
+        Most people meet the engineer first. This is the rest of me.
+      </p>
+      <div class="gallery-hero__meta" aria-label="Gallery stats">
+        <span><strong data-gallery-count>{plates.length}</strong> moments</span>
+        <span class="gallery-hero__dot" aria-hidden="true"></span>
+        <span>scroll to explore</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="gallery-collection" aria-label="Full gallery collage prototype">
+    <div class="gallery-section-head">
+      <div>
+        <h2 class="gallery-section-title">Every frame has a story</h2>
+      </div>
+      <p class="gallery-collection__count">{plates.length} photos</p>
+    </div>
+
+    <!-- VARIANT A: Asymmetric column tracks with natural uncropped proportions -->
+    <div class="collage-flow collage-flow--a" data-variant-panel="A" hidden>
+      {rowsA.map((row, rowIdx) => {
+        const layout =
+          row.length === 2
+            ? rowIdx % 4 === 0
+              ? 'duo-wide-left'
+              : 'duo-wide-right'
+            : patternA[rowIdx % patternA.length].startsWith('trio')
+              ? patternA[rowIdx % patternA.length]
+              : rowIdx % 2 === 1
+                ? 'trio-center'
+                : 'trio-step-down';
+        return (
+          <div class:list={['collage-row-a', `collage-row-a--${layout}`]} data-count={row.length}>
+            {row.map((plate) => (
+              <figure
+                class="gallery-plate collage-plate"
+                data-plate
+                style={`aspect-ratio: ${plate.width} / ${plate.height};`}
+              >
+                <button
+                  type="button"
+                  class="gallery-media collage-media"
+                  data-gallery-open
+                  data-full={plate.src}
+                  aria-label={`Open photo ${plate.index + 1}: ${plate.alt}`}
+                >
+                  <img
+                    src={plate.src}
+                    alt={plate.alt}
+                    loading={plate.eager ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  <span class="gallery-media__hint" aria-hidden="true">View</span>
+                  <span class="gallery-media__num" aria-hidden="true">{String(plate.index + 1).padStart(2, '0')}</span>
+                </button>
+              </figure>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+
+    <!-- VARIANT B: Justified aspect-ratio horizontal rows (uniform row height, zero crop) -->
+    <div class="collage-flow collage-flow--b" data-variant-panel="B">
+      {rowsB.map((row) => (
+        <div class="collage-row-b" data-count={row.length}>
+          {row.map((plate) => (
+            <figure
+              class="gallery-plate collage-plate collage-plate--justified"
+              data-plate
+              style={`flex: ${plate.ratio.toFixed(6)} 1 0%; aspect-ratio: ${plate.width} / ${plate.height};`}
+            >
+              <button
+                type="button"
+                class="gallery-media collage-media"
+                data-gallery-open
+                data-full={plate.src}
+                aria-label={`Open photo ${plate.index + 1}: ${plate.alt}`}
+              >
+                <img
+                  src={plate.src}
+                  alt={plate.alt}
+                  loading={plate.eager ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                <span class="gallery-media__hint" aria-hidden="true">View</span>
+                <span class="gallery-media__num" aria-hidden="true">{String(plate.index + 1).padStart(2, '0')}</span>
+              </button>
+            </figure>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <!-- VARIANT C: Split-stack & staggered offset collage (zero crop) -->
+    <div class="collage-flow collage-flow--c" data-variant-panel="C" hidden>
+      {rowsC.map((row, rowIdx) => {
+        const basePattern = patternC[rowIdx % patternC.length];
+        const clusterLayout =
+          row.length === 2
+            ? 'cluster-offset-duo'
+            : basePattern === 'cluster-offset-duo'
+              ? 'cluster-left-anchor'
+              : basePattern;
+        const isLeftAnchor = clusterLayout === 'cluster-left-anchor' && row.length === 3;
+        const isRightAnchor = clusterLayout === 'cluster-right-anchor' && row.length === 3;
+
+        return (
+          <div class:list={['collage-row-c', `collage-row-c--${clusterLayout}`]} data-count={row.length}>
+            {isLeftAnchor ? (
+              <>
+                <figure
+                  class="gallery-plate collage-plate collage-slot-1"
+                  data-plate
+                  style={`aspect-ratio: ${row[0].width} / ${row[0].height};`}
+                >
+                  <button
+                    type="button"
+                    class="gallery-media collage-media"
+                    data-gallery-open
+                    data-full={row[0].src}
+                    aria-label={`Open photo ${row[0].index + 1}: ${row[0].alt}`}
+                  >
+                    <img
+                      src={row[0].src}
+                      alt={row[0].alt}
+                      loading={row[0].eager ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                    <span class="gallery-media__hint" aria-hidden="true">View</span>
+                    <span class="gallery-media__num" aria-hidden="true">{String(row[0].index + 1).padStart(2, '0')}</span>
+                  </button>
+                </figure>
+                <div class="collage-stack">
+                  {row.slice(1).map((plate, sIdx) => (
+                    <figure
+                      class:list={['gallery-plate', 'collage-plate', `collage-slot-${sIdx + 2}`]}
+                      data-plate
+                      style={`aspect-ratio: ${plate.width} / ${plate.height};`}
+                    >
+                      <button
+                        type="button"
+                        class="gallery-media collage-media"
+                        data-gallery-open
+                        data-full={plate.src}
+                        aria-label={`Open photo ${plate.index + 1}: ${plate.alt}`}
+                      >
+                        <img
+                          src={plate.src}
+                          alt={plate.alt}
+                          loading={plate.eager ? 'eager' : 'lazy'}
+                          decoding="async"
+                        />
+                        <span class="gallery-media__hint" aria-hidden="true">View</span>
+                        <span class="gallery-media__num" aria-hidden="true">{String(plate.index + 1).padStart(2, '0')}</span>
+                      </button>
+                    </figure>
+                  ))}
+                </div>
+              </>
+            ) : isRightAnchor ? (
+              <>
+                <div class="collage-stack">
+                  {row.slice(0, 2).map((plate, sIdx) => (
+                    <figure
+                      class:list={['gallery-plate', 'collage-plate', `collage-slot-${sIdx + 1}`]}
+                      data-plate
+                      style={`aspect-ratio: ${plate.width} / ${plate.height};`}
+                    >
+                      <button
+                        type="button"
+                        class="gallery-media collage-media"
+                        data-gallery-open
+                        data-full={plate.src}
+                        aria-label={`Open photo ${plate.index + 1}: ${plate.alt}`}
+                      >
+                        <img
+                          src={plate.src}
+                          alt={plate.alt}
+                          loading={plate.eager ? 'eager' : 'lazy'}
+                          decoding="async"
+                        />
+                        <span class="gallery-media__hint" aria-hidden="true">View</span>
+                        <span class="gallery-media__num" aria-hidden="true">{String(plate.index + 1).padStart(2, '0')}</span>
+                      </button>
+                    </figure>
+                  ))}
+                </div>
+                <figure
+                  class="gallery-plate collage-plate collage-slot-3"
+                  data-plate
+                  style={`aspect-ratio: ${row[2].width} / ${row[2].height};`}
+                >
+                  <button
+                    type="button"
+                    class="gallery-media collage-media"
+                    data-gallery-open
+                    data-full={row[2].src}
+                    aria-label={`Open photo ${row[2].index + 1}: ${row[2].alt}`}
+                  >
+                    <img
+                      src={row[2].src}
+                      alt={row[2].alt}
+                      loading={row[2].eager ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                    <span class="gallery-media__hint" aria-hidden="true">View</span>
+                    <span class="gallery-media__num" aria-hidden="true">{String(row[2].index + 1).padStart(2, '0')}</span>
+                  </button>
+                </figure>
+              </>
+            ) : (
+              row.map((plate, slotIdx) => (
+                <figure
+                  class:list={['gallery-plate', 'collage-plate', `collage-slot-${slotIdx + 1}`]}
+                  data-plate
+                  style={`aspect-ratio: ${plate.width} / ${plate.height};`}
+                >
+                  <button
+                    type="button"
+                    class="gallery-media collage-media"
+                    data-gallery-open
+                    data-full={plate.src}
+                    aria-label={`Open photo ${plate.index + 1}: ${plate.alt}`}
+                  >
+                    <img
+                      src={plate.src}
+                      alt={plate.alt}
+                      loading={plate.eager ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                    <span class="gallery-media__hint" aria-hidden="true">View</span>
+                    <span class="gallery-media__num" aria-hidden="true">{String(plate.index + 1).padStart(2, '0')}</span>
+                  </button>
+                </figure>
+              ))
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="gallery-outro" data-gallery-outro>
+    <h2>That&rsquo;s the collection, for now</h2>
+    <p>
+      If any of this feels familiar, we&rsquo;ll probably get along. Say hi, or
+      read the longer version of who I am.
+    </p>
+    <div class="gallery-actions">
+      <a class="btn btn-primary" href="mailto:arjunms.official@gmail.com">Email me</a>
+      <a class="btn btn-secondary" href="/about">About me</a>
+    </div>
+  </section>
+
+  <dialog class="gallery-lightbox" data-gallery-dialog aria-label="Photo viewer">
+    <button type="button" class="gallery-lightbox__close" data-gallery-close aria-label="Close photo viewer">
+      &times;
+    </button>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--prev" data-gallery-prev aria-label="Previous photo">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <figure class="gallery-lightbox__figure">
+      <img src="" alt="" data-gallery-dialog-image />
+      <figcaption class="gallery-lightbox__caption" data-gallery-dialog-caption></figcaption>
+    </figure>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" data-gallery-next aria-label="Next photo">
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </button>
+  </dialog>
+
+  <PrototypeSwitcher variants={switcherVariants} defaultVariant="B" />
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-gallery]');
+
+  if (root) {
+    /* Top scroll progress */
+    const progressBar = root.querySelector<HTMLElement>('[data-scroll-progress]');
+    if (progressBar) {
+      let ticking = false;
+      const updateProgress = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progressBar.style.transform = `scaleX(${ratio})`;
+        ticking = false;
+      };
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateProgress);
+          }
+        },
+        { passive: true },
+      );
+      updateProgress();
+    }
+
+    /* Variant switching + IntersectionObserver sequential vertical reveal */
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-variant-panel]'));
+    const outro = root.querySelector<HTMLElement>('[data-gallery-outro]');
+    let activeObserver: IntersectionObserver | null = null;
+    let activeTriggers: HTMLElement[] = [];
+
+    const observeVisiblePanel = (panel: HTMLElement) => {
+      if (activeObserver) {
+        activeObserver.disconnect();
+        activeObserver = null;
+      }
+
+      const targets = [
+        ...Array.from(panel.querySelectorAll<HTMLElement>('[data-plate]')),
+        ...(outro ? [outro] : []),
+      ];
+
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-visible'));
+        return;
+      }
+
+      let nextRevealAt = 0;
+      const stepMs = 180;
+      const maxDelayMs = 540;
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+          if (!visible.length) return;
+          visible.forEach((entry) => io.unobserve(entry.target));
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              visible.forEach((entry) => {
+                const el = entry.target as HTMLElement;
+                const now = performance.now();
+                const slot = Math.max(now, nextRevealAt);
+                nextRevealAt = slot + stepMs;
+                const delay = Math.min(maxDelayMs, Math.round(slot - now));
+                el.style.setProperty('--reveal-delay', `${delay}ms`);
+                el.classList.add('is-visible');
+              });
+            });
+          });
+        },
+        { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
+      );
+
+      targets.forEach((el) => io.observe(el));
+      activeObserver = io;
+    };
+
+    const activateVariant = (variantKey: string) => {
+      const targetPanel =
+        panels.find((p) => (p.dataset.variantPanel || '').toLowerCase() === variantKey.toLowerCase()) ||
+        panels[0];
+
+      panels.forEach((panel) => {
+        const isMatch = panel === targetPanel;
+        panel.hidden = !isMatch;
+        if (isMatch) {
+          panel.querySelectorAll<HTMLElement>('[data-plate]').forEach((plate) => {
+            plate.classList.remove('is-visible');
+            plate.style.removeProperty('--reveal-delay');
+          });
+        }
+      });
+
+      if (targetPanel) {
+        activeTriggers = Array.from(targetPanel.querySelectorAll<HTMLElement>('[data-gallery-open]'));
+        observeVisiblePanel(targetPanel);
+      }
+    };
+
+    const initialVariant = new URLSearchParams(window.location.search).get('variant') || 'B';
+    activateVariant(initialVariant);
+
+    window.addEventListener('prototype:variant-change', (e) => {
+      const detail = (e as CustomEvent<{ variant: string }>).detail;
+      if (detail?.variant) activateVariant(detail.variant);
+    });
+
+    /* Native <dialog> lightbox */
+    const dialog = root.querySelector<HTMLDialogElement>('[data-gallery-dialog]');
+    const dialogImage = dialog?.querySelector<HTMLImageElement>('[data-gallery-dialog-image]');
+    const dialogCaption = dialog?.querySelector<HTMLElement>('[data-gallery-dialog-caption]');
+    const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-gallery-close]');
+    const prevDialogBtn = dialog?.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+    const nextDialogBtn = dialog?.querySelector<HTMLButtonElement>('[data-gallery-next]');
+    const allOpeners = Array.from(root.querySelectorAll<HTMLElement>('[data-gallery-open]'));
+    let lastTrigger: HTMLElement | null = null;
+    let current = -1;
+
+    const showByIndex = (idx: number) => {
+      if (!dialogImage || !activeTriggers.length) return;
+      current = (idx + activeTriggers.length) % activeTriggers.length;
+      const t = activeTriggers[current];
+      const img = t.querySelector('img');
+      dialogImage.src = t.dataset.full || img?.getAttribute('src') || '';
+      dialogImage.alt = img?.getAttribute('alt') || 'Gallery image';
+      if (dialogCaption) dialogCaption.textContent = t.dataset.caption || '';
+    };
+
+    const openDialog = (trigger: HTMLElement) => {
+      if (!dialog) return;
+      const idx = activeTriggers.findIndex((t) => t === trigger || t.dataset.full === trigger.dataset.full);
+      lastTrigger = idx >= 0 ? activeTriggers[idx] : trigger;
+      showByIndex(idx >= 0 ? idx : 0);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      document.documentElement.classList.add('gallery-modal-open');
+    };
+
+    const closeDialog = () => {
+      if (!dialog) return;
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+      document.documentElement.classList.remove('gallery-modal-open');
+      if (lastTrigger) lastTrigger.focus();
+      lastTrigger = null;
+    };
+
+    allOpeners.forEach((opener) => {
+      opener.addEventListener('click', () => openDialog(opener));
+    });
+
+    closeButton?.addEventListener('click', closeDialog);
+    prevDialogBtn?.addEventListener('click', () => showByIndex(current - 1));
+    nextDialogBtn?.addEventListener('click', () => showByIndex(current + 1));
+
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog) closeDialog();
+    });
+    dialog?.addEventListener('close', () => {
+      document.documentElement.classList.remove('gallery-modal-open');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!dialog?.open) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); showByIndex(current - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); showByIndex(current + 1); }
+    });
+  }
+</script>
+
+<style>
+  .collage-flow {
+    width: min(var(--gallery-max), 100%);
+    margin: 1.5rem auto 0;
+    padding-bottom: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1rem, 2.2vw, 1.65rem);
+  }
+
+  .collage-flow[hidden] {
+    display: none;
+  }
+
+  /* Reset single-column flow overrides from gallery.css inside collage grids */
+  .collage-plate {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    width: 100% !important;
+    margin: 0 !important;
+    min-width: 0;
+  }
+
+  /* Keep vertical scroll-reveal animation crisp even when global reduced-motion clamps durations */
+  .gallery-page[data-variant="flow"] .collage-plate {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0) scale(0.86);
+    transition-property: opacity, transform;
+    transition-duration: 1.05s, 1.15s !important;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0ms) !important;
+  }
+
+  .gallery-page[data-variant="flow"] .collage-plate.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .collage-media,
+  .collage-media img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+
+  /* =========================================================
+     VARIANT A: Asymmetric Grid Rows (natural aspect, zero crop)
+     ========================================================= */
+  .collage-row-a {
+    display: grid;
+    gap: clamp(0.75rem, 1.5vw, 1.15rem);
+    align-items: center;
+  }
+
+  .collage-row-a--duo-wide-left {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .collage-row-a--duo-wide-right {
+    grid-template-columns: 4fr 8fr;
+  }
+
+  .collage-row-a--trio-center {
+    grid-template-columns: 3fr 5fr 4fr;
+  }
+
+  .collage-row-a--trio-step-down {
+    grid-template-columns: 5fr 4fr 3fr;
+  }
+
+  /* =========================================================
+     VARIANT B: Justified Aspect Rhythm (natural aspect, zero crop)
+     ========================================================= */
+  .collage-row-b {
+    display: flex;
+    gap: clamp(0.7rem, 1.4vw, 1rem);
+    align-items: stretch;
+  }
+
+  .collage-plate--justified .collage-media {
+    height: 100%;
+  }
+
+  /* =========================================================
+     VARIANT C: Split-Stack & Staggered Offset Collage (zero crop)
+     ========================================================= */
+  .collage-flow--c {
+    gap: clamp(1.5rem, 3.4vw, 2.75rem);
+  }
+
+  .collage-row-c {
+    display: grid;
+    gap: clamp(0.75rem, 1.6vw, 1.2rem);
+    align-items: center;
+  }
+
+  .collage-stack {
+    display: grid;
+    gap: clamp(0.75rem, 1.6vw, 1.2rem);
+    min-width: 0;
+  }
+
+  /* 1 anchor left + 2 stacked right */
+  .collage-row-c--cluster-left-anchor {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  /* 2 stacked left + 1 anchor right */
+  .collage-row-c--cluster-right-anchor {
+    grid-template-columns: 1fr 1.35fr;
+  }
+
+  /* Staggered asymmetric 2-up */
+  .collage-row-c--cluster-offset-duo {
+    grid-template-columns: 5fr 7fr;
+    align-items: start;
+  }
+
+  .collage-row-c--cluster-offset-duo .collage-slot-1 {
+    margin-top: clamp(1.5rem, 4.5vw, 4rem) !important;
+  }
+
+  /* Stepped 3-up with staggered vertical offsets */
+  .collage-row-c--cluster-stepped-trio {
+    grid-template-columns: 1fr 1.25fr 0.85fr;
+    align-items: start;
+  }
+
+  .collage-row-c--cluster-stepped-trio .collage-slot-2 {
+    margin-top: clamp(1.2rem, 3vw, 2.75rem) !important;
+  }
+
+  .collage-row-c--cluster-stepped-trio .collage-slot-3 {
+    margin-top: clamp(0.4rem, 1.2vw, 1rem) !important;
+  }
+
+  /* =========================================================
+     Responsive Adjustments (preserve exact natural ratios)
+     ========================================================= */
+  @media (max-width: 680px) {
+    .collage-row-a--duo-wide-left,
+    .collage-row-a--duo-wide-right {
+      grid-template-columns: 1.15fr 1fr;
+    }
+
+    .collage-row-a--trio-center,
+    .collage-row-a--trio-step-down {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .collage-row-a--trio-center > :first-child,
+    .collage-row-a--trio-step-down > :last-child {
+      grid-column: span 2;
+    }
+
+    /* Variant B mobile: 2-up justified side-by-side; 3-up wraps 2 justified + 1 uncropped */
+    .collage-row-b[data-count='3'] {
+      flex-wrap: wrap;
+    }
+
+    .collage-row-b[data-count='3'] > :nth-child(3) {
+      flex: 0 0 100% !important;
+    }
+
+    /* Variant C mobile */
+    .collage-row-c--cluster-left-anchor,
+    .collage-row-c--cluster-right-anchor {
+      grid-template-columns: 1fr;
+    }
+
+    .collage-row-c--cluster-left-anchor .collage-stack,
+    .collage-row-c--cluster-right-anchor .collage-stack {
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+
+    .collage-row-c--cluster-offset-duo {
+      grid-template-columns: 1fr 1.15fr;
+    }
+
+    .collage-row-c--cluster-offset-duo .collage-slot-1 {
+      margin-top: 1.5rem !important;
+    }
+
+    .collage-row-c--cluster-stepped-trio {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .collage-row-c--cluster-stepped-trio .collage-slot-2 {
+      margin-top: 1.25rem !important;
+    }
+
+    .collage-row-c--cluster-stepped-trio .collage-slot-3 {
+      grid-column: span 2;
+      margin-top: 0 !important;
+    }
+  }
+</style>

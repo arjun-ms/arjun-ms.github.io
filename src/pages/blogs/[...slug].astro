@@ -1,0 +1,133 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return posts.map(post => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<Layout title={`${post.data.title} - Arjun M S`} description={post.data.description} activeNav="blogs">
+  <article class="blog-detail-container" style="max-width: 720px; margin: 0 auto; padding-top: 1rem;">
+    <a href="/blogs" style="display: inline-block; margin-bottom: 1.5rem; color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">
+      &larr; Back to all writings
+    </a>
+    
+    <header style="margin-bottom: 2rem;">
+      <h1 style="font-size: 2rem; line-height: 1.3; margin-bottom: 0.8rem; font-weight: 700;">
+        {post.data.title}
+      </h1>
+      <div class="blog-meta-row" style="margin-bottom: 1rem;">
+        <span class="blog-tag">{post.data.tags[0]}</span>
+        <span class="blog-date">{post.data.readTime || '7 min read'}</span>
+        <span style="color: var(--text-secondary); font-size: 0.85rem; margin-left: 0.5rem;">
+          &bull; {post.data.pubDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </span>
+      </div>
+      <p style="font-size: 1.05rem; color: var(--text-secondary); line-height: 1.6; border-left: 3px solid var(--accent-color, #a855f7); padding-left: 1rem; margin: 1rem 0;">
+        {post.data.description}
+      </p>
+    </header>
+
+    <div class="markdown-body">
+      <Content />
+    </div>
+
+    <div class="scribble-line mb-8" style="margin: 3rem 0;"></div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3rem;">
+      <a href="/blogs" style="color: var(--accent-color); text-decoration: none; font-weight: 500;">
+        &larr; More writings
+      </a>
+      <a href="https://x.com/Arjun_M_S_" target="_blank" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">
+        Discuss on X / Twitter &rarr;
+      </a>
+    </div>
+  </article>
+
+  <!-- Mermaid.js support for diagrams -->
+  <script is:inline type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    document.querySelectorAll('pre[data-language="mermaid"], pre:has(code.language-mermaid)').forEach(pre => {
+      const graphDef = pre.innerText || pre.textContent;
+      const div = document.createElement('div');
+      div.className = 'mermaid';
+      div.textContent = graphDef.trim();
+      div.style.textAlign = 'center';
+      div.style.margin = '2rem 0';
+      div.style.background = 'rgba(255, 255, 255, 0.02)';
+      div.style.padding = '1.5rem';
+      div.style.borderRadius = '8px';
+      pre.replaceWith(div);
+    });
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark'
+    });
+    await mermaid.run();
+  </script>
+
+  <style is:global>
+    /* Clean, readable typography for markdown articles */
+    .markdown-body {
+      line-height: 1.8;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+    .markdown-body h2 {
+      font-size: 1.45rem;
+      margin-top: 2.25rem;
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 0.4rem;
+    }
+    .markdown-body h3 {
+      font-size: 1.2rem;
+      margin-top: 1.75rem;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .markdown-body p {
+      margin-bottom: 1.25rem;
+    }
+    .markdown-body ul, .markdown-body ol {
+      margin-bottom: 1.25rem;
+      padding-left: 1.5rem;
+    }
+    .markdown-body li {
+      margin-bottom: 0.4rem;
+    }
+    .markdown-body blockquote {
+      border-left: 3px solid var(--accent-color, #a855f7);
+      margin: 1.5rem 0;
+      padding: 0.5rem 1rem;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 0 4px 4px 0;
+    }
+    .markdown-body pre {
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .markdown-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    .markdown-body :not(pre) > code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+    }
+  </style>
+</Layout>

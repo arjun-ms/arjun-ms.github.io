@@ -2,7 +2,7 @@
 interface Props {
   title?: string;
   description?: string;
-  activeNav?: 'home' | 'blogs' | 'projects' | 'about' | 'refer';
+  activeNav?: 'home' | 'blogs' | 'projects' | 'gallery' | 'about' | 'refer';
   extraCss?: string[];
   basePath?: string;
   noindex?: boolean;
@@ -67,13 +67,22 @@ import PostHog from '../components/posthog.astro';
     <!-- FontAwesome for Social Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href={withBase('/style.css')}>
-    <link rel="stylesheet" href={withBase('/motion.css')}>
+    <!-- Motion layer is shared by the root site and /v1 previews -->
+    <link rel="stylesheet" href="/motion.css">
     {extraCss.map(css => (
       <link rel="stylesheet" href={withBase(css)}>
     ))}
     <PostHog />
 </head>
 <body>
+    <div class="motion-backdrop" aria-hidden="true">
+        <span class="motion-backdrop__orb motion-backdrop__orb--violet"></span>
+        <span class="motion-backdrop__orb motion-backdrop__orb--indigo"></span>
+        <span class="motion-backdrop__orb motion-backdrop__orb--warm"></span>
+        <span class="motion-backdrop__grid"></span>
+        <span class="motion-backdrop__grain"></span>
+    </div>
+    <div id="motion-progress" aria-hidden="true"></div>
     <div class="container">
         <header>
             <div class="logo">
@@ -87,6 +96,7 @@ import PostHog from '../components/posthog.astro';
                     <li><a href={withBase('/')} class={activeNav === 'home' ? 'active' : ''}>Home</a></li>
                     <li><a href={withBase('/blogs')} class={activeNav === 'blogs' ? 'active' : ''}>Blogs</a></li>
                     <li><a href={withBase('/projects')} class={activeNav === 'projects' ? 'active' : ''}>Projects</a></li>
+                    {basePath === '/v1' && <li><a href={withBase('/gallery')} class={activeNav === 'gallery' ? 'active' : ''}>Gallery</a></li>}
                     <li><a href={withBase('/about')} class={activeNav === 'about' ? 'active' : ''}>About</a></li>
                     <li><a href={withBase('/refer')} class={activeNav === 'refer' ? 'active' : ''}>Refer</a></li>
                 </ul>
@@ -102,6 +112,6 @@ import PostHog from '../components/posthog.astro';
         </footer>
     </div>
     <script src={withBase('/script.js')} is:inline></script>
-    <script src={withBase('/motion.js')} is:inline></script>
+    <script src="/motion.js" is:inline defer></script>
 </body>
 </html>

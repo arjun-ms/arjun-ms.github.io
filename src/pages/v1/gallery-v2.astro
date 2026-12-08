@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import GalleryContent from '../../components/v1/GalleryContent.astro';
+---
+
+<Layout
+  title="Gallery (Slider) | Arjun M S"
+  description="Personal moments, football days, event memories, and life outside work from Arjun M S."
+  activeNav="gallery"
+  basePath="/v1"
+  extraCss={['/gallery.css']}
+  noindex={true}
+>
+  <GalleryContent variant="slider" />
+  <WhatsAppBubble />
+</Layout>

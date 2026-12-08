@@ -1,0 +1,77 @@
+---
+const { basePath = '' } = Astro.props;
+---
+
+<section class="referral-page" data-base-path={basePath}>
+    <div class="hero">
+        <h1>Refer a project, earn a cut.</h1>
+        <p class="tagline">
+            Know someone who needs WebApps or AI Automation? Send them your link.</br> If they hire me, you get paid. No approval, no forms for them.
+        </p>
+    </div>
+
+    <div class="referral-card">
+        <h2>Get your link</h2>
+        <p>Enter your email. Same email always gets the same link.</p>
+        <form id="referral-issue-form" class="subscribe-form referral-form" data-base-path={basePath}>
+            <input type="email" name="email" placeholder="you@example.com" required>
+            <button type="submit" class="btn btn-primary">Get my link</button>
+        </form>
+        <p id="referral-issue-status" class="referral-status" role="status"></p>
+    </div>
+
+    <div class="referral-card">
+        <h2>Already have a link?</h2>
+        <p>Enter your email to see your code and current tier.</p>
+        <form id="referral-recover-form" class="subscribe-form referral-form" data-base-path={basePath}>
+            <input type="email" name="email" placeholder="you@example.com" required>
+            <button type="submit" class="btn btn-secondary">Find my link</button>
+        </form>
+        <p id="referral-recover-status" class="referral-status" role="status"></p>
+    </div>
+
+    <div id="referral-result" class="referral-result" hidden>
+        <p>Your code: <strong id="referral-code-output"></strong></p>
+        <div class="referral-link-row">
+            <input id="referral-link-output" type="text" readonly aria-label="Your referral link">
+            <button id="referral-copy" type="button" class="btn btn-secondary">Copy</button>
+        </div>
+        <p class="referral-hint">Share this link. Ask them to mention the code when they message me.</p>
+
+        <div id="referral-progress" class="referral-progress" hidden>
+            <div class="referral-tier-row">
+                <span id="referral-tier-label">40% rate</span>
+                <span id="referral-progress-count">0 paid projects</span>
+            </div>
+            <div class="referral-tier-chips">
+                <span data-tier="40" class="active">40% · 1st</span>
+                <span data-tier="45">45% · 3rd</span>
+                <span data-tier="50">50% · 5th</span>
+            </div>
+            <p id="referral-next-tier" class="referral-hint"></p>
+        </div>
+    </div>
+
+    <div class="referral-card">
+        <h2>How it works</h2>
+        <ol class="referral-steps">
+            <li>Get your link above.</li>
+            <li>Send it to someone who may hire me.</li>
+            <li>They mention your code when they contact me.</li>
+            <li>After they pay, you get your fee in a monthly batch.</li>
+        </ol>
+    </div>
+
+    <div class="referral-card">
+        <h2>Terms, in plain words</h2>
+        <ol class="referral-terms">
+            <li>Anyone can get a link. No approval needed.</li>
+            <li>First code mentioned wins if two people refer the same person.</li>
+            <li>You earn 40% of net received on the 1st paid project, 45% from the 3rd, 50% from the 5th. Net received = money in the bank after refunds and payment fees, tax excluded.</li>
+            <li>Only projects within 12 months of your first referral count.</li>
+            <li>No fee on refunds. Fee paid only after the client payment clears, monthly.</li>
+            <li>No self-referrals. No credit for people who already contacted me before your link.</li>
+            <li>You handle your own taxes.</li>
+        </ol>
+    </div>
+</section>

@@ -506,11 +506,11 @@
     button.className = 'motion-toggle';
     button.dataset.motionToggle = 'true';
     button.setAttribute('aria-pressed', String(enabled));
-    button.title = enabled ? 'Turn visual motion off' : 'Turn visual motion on';
+    button.title = enabled ? 'turn off magic' : 'tap for magic';
     button.innerHTML =
       '<span class="motion-toggle__dot" aria-hidden="true"></span>' +
-      // `<span>Motion ${enabled ? 'on' : 'off'}</span>`;
-      `<span>${enabled ? 'tap for magic' : 'motion off'}</span>`;
+      // `<span>Motion ${enabled ? 'on' : 'off'}</span>` +
+      `<span>${enabled ? 'turn off magic' : 'tap for magic'}</span>`;
 
     button.addEventListener('click', () => {
       try {

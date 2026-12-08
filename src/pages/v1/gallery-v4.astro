@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
+import GalleryV4Prototype from '../../components/v1/GalleryV4Prototype.astro';
+---
+
+<Layout
+  title="Gallery (Collage Prototype) | Arjun M S"
+  description="Personal moments, football days, event memories, and life outside work from Arjun M S."
+  activeNav="gallery"
+  basePath="/v1"
+  extraCss={['/gallery.css']}
+  noindex={true}
+>
+  <GalleryV4Prototype />
+  <WhatsAppBubble />
+</Layout>

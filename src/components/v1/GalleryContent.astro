@@ -1,0 +1,563 @@
+---
+import shapes from '../gallery-shapes.json';
+
+type Variant = 'filmstrip' | 'slider' | 'flow';
+
+interface Props {
+  variant?: Variant;
+}
+
+const { variant = 'filmstrip' } = Astro.props;
+
+type Plate = {
+  src: string;
+  alt: string;
+  caption?: string;
+  shape?: 'landscape' | 'portrait' | 'square' | 'cinema';
+  wide?: boolean;
+  align?: 'left' | 'right' | 'center';
+  eager?: boolean;
+};
+
+const known: Record<string, Partial<Plate>> = {
+  '/gallery/00.jpeg': {
+    alt: 'School football team celebrating as Sahodaya champions',
+    caption: 'Sahodaya football champions. The last time winning felt that simple.',
+    wide: true,
+  },
+  '/gallery/01.jpeg': {
+    alt: 'Sahodaya champion football team group photo',
+    caption: 'The team. Same squad, same chaos.',
+    align: 'left',
+  },
+  '/gallery/02.jpeg': {
+    alt: 'Arjun in a casual off-duty photo',
+    caption: 'Off duty. No slides, no terminal.',
+    align: 'right',
+  },
+  '/gallery/03.jpg': {
+    alt: 'Arjun with Deepu S Nath at the Permute event',
+    caption: 'Permute, with Deepu S Nath.',
+    align: 'left',
+  },
+  '/gallery/04.jpg': {
+    alt: 'Arjun at the Permute event',
+    caption: 'Permute. Where the conversations outlasted the event.',
+    wide: true,
+  },
+};
+
+const modules = import.meta.glob('/public/gallery/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
+
+const shapeFor = (src: string): Plate['shape'] => (shapes as Record<string, Plate['shape']>)[src] || 'landscape';
+
+const exclude = (src: string) => /\/gallery\/(?:misc|extracted\/linkedin\/bad)\/|\/gallery\/IMG_(?:3266|3302)\.jpeg$/i.test(src);
+
+const toPublicSrc = (file: string) => file.replace('/public', '');
+
+const all = Object.keys(modules)
+  .map(toPublicSrc)
+  .filter((src) => !exclude(src))
+  .sort((a, b) => {
+    const rank = (s: string) => (s.startsWith('/gallery/extracted/linkedin/') ? 2 : s.startsWith('/gallery/extracted/instagram/') ? 1 : 0);
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  });
+
+const seen = new Set<string>();
+const unique = all.filter((src) => {
+  const key = src.toLowerCase();
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+
+const plates: Plate[] = unique.map((src, i) => {
+  const base = known[src] || {};
+  const shape = base.shape || shapeFor(src);
+  return {
+    src,
+    alt: base.alt || 'A moment from Arjun\'s life outside work',
+    caption: base.caption || '',
+    shape,
+    wide: base.wide ?? (shape === 'cinema' || (i % 7 === 0 && shape === 'landscape')),
+    align: base.align ?? (shape === 'portrait' || shape === 'square' ? (i % 2 ? 'right' : 'left') : (i % 5 === 4 ? 'center' : undefined)),
+    eager: i < 3,
+  };
+});
+
+const filmstrip = plates
+  .filter((p) => p.src.includes('/extracted/'))
+  .slice(0, 14);
+
+const collectionPlates = plates;
+const ringPlates = collectionPlates.slice(0, 10);
+---
+
+<section class="gallery-page" data-gallery data-variant={variant}>
+  <div class="gallery-scroll-progress" aria-hidden="true">
+    <span class="gallery-scroll-progress__bar" data-scroll-progress></span>
+  </div>
+
+  <header class="gallery-hero" data-gallery-hero>
+    <div class="gallery-hero__copy">
+      <p class="gallery-kicker">Beyond the terminal</p>
+      <h1 class="page-title gallery-title">Gallery</h1>
+      <p class="gallery-lede">
+        Not a highlight reel. Just the people, days, and rooms that shaped how I
+        build.
+      </p>
+      <p class="gallery-sub">
+        Most people meet the engineer first. This is the rest of me.
+      </p>
+      <div class="gallery-hero__meta" aria-label="Gallery stats">
+        <span><strong data-gallery-count>{plates.length}</strong> moments</span>
+        <span class="gallery-hero__dot" aria-hidden="true"></span>
+        <span>scroll to explore</span>
+      </div>
+    </div>
+  </header>
+
+  {variant === 'filmstrip' && (
+    <section class="gallery-filmstrip" data-filmstrip aria-label="Photo filmstrip">
+      <div class="gallery-section-head gallery-section-head--compact">
+        <div>
+          <h2 class="gallery-section-title gallery-section-title--small">Frames from the feed</h2>
+        </div>
+        <p class="gallery-filmstrip__hint">hover to pause</p>
+      </div>
+      <div class="gallery-filmstrip__viewport" data-filmstrip-viewport>
+        <div class="gallery-filmstrip__track" data-filmstrip-track>
+          {filmstrip.map((plate) => (
+            <button
+              type="button"
+              class="gallery-film"
+              data-gallery-open
+              data-full={plate.src}
+              data-caption={plate.caption || plate.alt}
+              aria-label={`Open photo: ${plate.caption || plate.alt}`}
+            >
+              <img src={plate.src} alt={plate.alt} loading="lazy" decoding="async" />
+            </button>
+          ))}
+          {filmstrip.map((plate) => (
+            <button
+              type="button"
+              class="gallery-film"
+              data-gallery-open
+              data-full={plate.src}
+              data-caption={plate.caption || plate.alt}
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <img src={plate.src} alt="" loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {variant === 'slider' && (
+    <section class="gallery-ring-section" data-ring-section aria-label="3D parallax photo ring">
+      <div class="gallery-section-head">
+        <div>
+          <h2 class="gallery-section-title">Moments that stayed</h2>
+        </div>
+        <div class="gallery-slider__controls">
+          <span class="gallery-slider__counter" data-ring-counter aria-live="polite">01 / {String(ringPlates.length).padStart(2, '0')}</span>
+          <button type="button" class="gallery-nav-btn" data-ring-prev aria-label="Previous photo">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="gallery-nav-btn" data-ring-next aria-label="Next photo">
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="gallery-ring-stage" data-ring-stage>
+        <div class="gallery-ring" data-ring>
+          {ringPlates.map((plate, index) => (
+            <button
+              type="button"
+              class="gallery-ring__item"
+              data-ring-item
+              data-gallery-open
+              data-full={plate.src}
+              data-caption={plate.caption || plate.alt}
+              aria-label={`Open photo ${index + 1}: ${plate.caption || plate.alt}`}
+            >
+              <img src={plate.src} alt={plate.alt} loading={index < 4 ? 'eager' : 'lazy'} decoding="async" draggable="false" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p class="gallery-ring__hint">Drag to rotate · Click any frame to inspect</p>
+    </section>
+  )}
+
+  {variant === 'flow' && (
+    <section class="gallery-collection" aria-label="Full gallery">
+      <div class="gallery-section-head">
+        <div>
+          <h2 class="gallery-section-title">Every frame has a story</h2>
+        </div>
+        <p class="gallery-collection__count">{collectionPlates.length} photos</p>
+      </div>
+
+      <div class="gallery-flow">
+        {collectionPlates.map((plate, index) => {
+          const flowAlign = index % 2 === 0 ? 'left' : 'right';
+          return (
+            <figure
+              class:list={[
+                'gallery-plate',
+                `gallery-plate--${flowAlign}`,
+              ]}
+              data-shape={plate.shape}
+              data-plate
+            >
+              <button
+                type="button"
+                class="gallery-media"
+                data-gallery-open
+                data-full={plate.src}
+                aria-label={`Open photo ${index + 1}: ${plate.alt}`}
+              >
+                <img
+                  src={plate.src}
+                  alt={plate.alt}
+                  loading={plate.eager ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                <span class="gallery-media__hint" aria-hidden="true">View</span>
+                <span class="gallery-media__num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              </button>
+            </figure>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  <section class="gallery-outro" data-gallery-outro>
+    <h2>That&rsquo;s the collection, for now</h2>
+    <p>
+      If any of this feels familiar, we&rsquo;ll probably get along. Say hi, or
+      read the longer version of who I am.
+    </p>
+    <div class="gallery-actions">
+      <a class="btn btn-primary" href="mailto:arjunms.official@gmail.com">Email me</a>
+      <a class="btn btn-secondary" href="/about">About me</a>
+    </div>
+  </section>
+
+  <dialog class="gallery-lightbox" data-gallery-dialog aria-label="Photo viewer">
+    <button type="button" class="gallery-lightbox__close" data-gallery-close aria-label="Close photo viewer">
+      &times;
+    </button>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--prev" data-gallery-prev aria-label="Previous photo">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+    </button>
+    <figure class="gallery-lightbox__figure">
+      <img src="" alt="" data-gallery-dialog-image />
+      <figcaption class="gallery-lightbox__caption" data-gallery-dialog-caption></figcaption>
+    </figure>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" data-gallery-next aria-label="Next photo">
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </button>
+  </dialog>
+</section>
+
+<script>
+  import {
+    decayVelocity,
+    frontRingIndex,
+    parallaxTranslateX,
+    stepRingAngle,
+  } from './ringMath';
+
+  const root = document.querySelector<HTMLElement>('[data-gallery]');
+
+  if (root) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Top scroll progress */
+    const progressBar = root.querySelector<HTMLElement>('[data-scroll-progress]');
+    if (progressBar && !reduceMotion) {
+      let ticking = false;
+      const updateProgress = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        progressBar.style.transform = `scaleX(${ratio})`;
+        ticking = false;
+      };
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(updateProgress);
+          }
+        },
+        { passive: true },
+      );
+      updateProgress();
+    }
+
+    /* Draggable 3D Parallax Image Ring */
+    const ringStage = root.querySelector<HTMLElement>('[data-ring-stage]');
+    const ringEl = root.querySelector<HTMLElement>('[data-ring]');
+    const ringItems = Array.from(root.querySelectorAll<HTMLElement>('[data-ring-item]'));
+    const ringPrev = root.querySelector<HTMLButtonElement>('[data-ring-prev]');
+    const ringNext = root.querySelector<HTMLButtonElement>('[data-ring-next]');
+    const ringCounter = root.querySelector<HTMLElement>('[data-ring-counter]');
+    let moved = false;
+
+    if (ringStage && ringEl && ringItems.length) {
+      const count = ringItems.length;
+      const step = 360 / count;
+      let currentRot = 0;
+      let targetRot = 0;
+      let velocity = 0;
+      let radius = 480;
+      let rafId = 0;
+      let lastTick = 0;
+
+      const applyRing = (rot: number) => {
+        ringEl.style.transform = `translateZ(${-radius}px) rotateY(${rot.toFixed(3)}deg)`;
+        ringItems.forEach((item, i) => {
+          const img = item.querySelector('img');
+          if (!img) return;
+          const shift = parallaxTranslateX(i, count, rot);
+          img.style.transform = `translate3d(${shift.toFixed(3)}%, 0, 0)`;
+        });
+        if (ringCounter) {
+          const idx = frontRingIndex(rot, count);
+          ringCounter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(count).padStart(2, '0')}`;
+        }
+      };
+
+      const layoutRing = () => {
+        radius = Math.min(520, Math.max(250, ringStage.clientWidth * 0.46));
+        ringItems.forEach((item, i) => {
+          item.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`;
+        });
+        applyRing(currentRot);
+      };
+
+      const tickRing = (now: number) => {
+        const dt = lastTick ? Math.min(64, now - lastTick) : 16;
+        lastTick = now;
+
+        if (!dragging && Math.abs(velocity) > 0.5) {
+          targetRot += (velocity * dt) / 1000;
+          velocity = decayVelocity(velocity, dt);
+        } else if (!dragging) {
+          velocity = 0;
+        }
+
+        currentRot = stepRingAngle(currentRot, targetRot, dt);
+        applyRing(currentRot);
+
+        if (!dragging && Math.abs(targetRot - currentRot) < 0.02 && Math.abs(velocity) <= 0.5) {
+          currentRot = targetRot;
+          velocity = 0;
+          applyRing(currentRot);
+          rafId = 0;
+          lastTick = 0;
+          return;
+        }
+        rafId = requestAnimationFrame(tickRing);
+      };
+
+      const ensureTicking = () => {
+        if (!rafId) {
+          lastTick = 0;
+          rafId = requestAnimationFrame(tickRing);
+        }
+      };
+
+      const spinTo = (nextTarget: number) => {
+        targetRot = nextTarget;
+        ensureTicking();
+      };
+
+      ringPrev?.addEventListener('click', () => {
+        velocity = 0;
+        spinTo(targetRot + step);
+      });
+      ringNext?.addEventListener('click', () => {
+        velocity = 0;
+        spinTo(targetRot - step);
+      });
+
+      let dragging = false;
+      let startX = 0;
+      let startRot = 0;
+      let prevX = 0;
+      let prevTime = 0;
+
+      ringStage.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        moved = false;
+        velocity = 0;
+        startX = e.clientX;
+        prevX = e.clientX;
+        prevTime = performance.now();
+        startRot = targetRot;
+        ringStage.classList.add('is-dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const now = performance.now();
+        const dt = Math.max(8, now - prevTime);
+        const dxTotal = e.clientX - startX;
+        const dxStep = e.clientX - prevX;
+        if (Math.abs(dxTotal) > 6) moved = true;
+        velocity = Math.max(-240, Math.min(240, ((dxStep * 0.32) / dt) * 1000));
+        prevX = e.clientX;
+        prevTime = now;
+        spinTo(startRot + dxTotal * 0.32);
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        ringStage.classList.remove('is-dragging');
+        if (Math.abs(velocity) > 5) ensureTicking();
+      });
+
+      ringStage.addEventListener(
+        'wheel',
+        (e) => {
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (Math.abs(delta) < 1) return;
+          e.preventDefault();
+          velocity = 0;
+          spinTo(targetRot - delta * 0.16);
+        },
+        { passive: false },
+      );
+
+      window.addEventListener('resize', layoutRing, { passive: true });
+      layoutRing();
+    }
+
+    /* IntersectionObserver sequential reveal */
+    const isFlow = root.dataset.variant === 'flow';
+    const revealTargets = Array.from(root.querySelectorAll<HTMLElement>('[data-plate], [data-gallery-outro]'));
+    if ((!isFlow && reduceMotion) || !('IntersectionObserver' in window)) {
+      revealTargets.forEach((el) => el.classList.add('is-visible'));
+    } else {
+      let nextRevealAt = 0;
+      const stepMs = isFlow ? 180 : 110;
+      const maxDelayMs = isFlow ? 540 : 440;
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+          if (!visible.length) return;
+
+          visible.forEach((entry) => io.unobserve(entry.target));
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              visible.forEach((entry) => {
+                const el = entry.target as HTMLElement;
+                const now = performance.now();
+                const slot = Math.max(now, nextRevealAt);
+                nextRevealAt = slot + stepMs;
+                const delay = Math.min(maxDelayMs, Math.round(slot - now));
+                el.style.setProperty('--reveal-delay', `${delay}ms`);
+                el.classList.add('is-visible');
+              });
+            });
+          });
+        },
+        { rootMargin: isFlow ? '0px 0px -12% 0px' : '0px 0px -8% 0px', threshold: isFlow ? 0.08 : 0.05 },
+      );
+      revealTargets.forEach((el) => io.observe(el));
+    }
+
+    /* Native <dialog> lightbox */
+    const dialog = root.querySelector<HTMLDialogElement>('[data-gallery-dialog]');
+    const dialogImage = dialog?.querySelector<HTMLImageElement>('[data-gallery-dialog-image]');
+    const dialogCaption = dialog?.querySelector<HTMLElement>('[data-gallery-dialog-caption]');
+    const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-gallery-close]');
+    const prevDialogBtn = dialog?.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+    const nextDialogBtn = dialog?.querySelector<HTMLButtonElement>('[data-gallery-next]');
+    const allOpeners = Array.from(root.querySelectorAll<HTMLElement>('[data-gallery-open]'));
+    const triggers = allOpeners.filter((el) => el.getAttribute('aria-hidden') !== 'true');
+    let lastTrigger: HTMLElement | null = null;
+    let current = -1;
+
+    const showByIndex = (idx: number) => {
+      if (!dialogImage || !triggers.length) return;
+      current = (idx + triggers.length) % triggers.length;
+      const t = triggers[current];
+      const img = t.querySelector('img');
+      dialogImage.src = t.dataset.full || img?.getAttribute('src') || '';
+      dialogImage.alt = img?.getAttribute('alt') || 'Gallery image';
+      if (dialogCaption) dialogCaption.textContent = t.dataset.caption || '';
+    };
+
+    const openDialog = (trigger: HTMLElement) => {
+      if (!dialog) return;
+      const idx = triggers.findIndex((t) => t === trigger || t.dataset.full === trigger.dataset.full);
+      lastTrigger = idx >= 0 ? triggers[idx] : trigger;
+      showByIndex(idx >= 0 ? idx : 0);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      document.documentElement.classList.add('gallery-modal-open');
+    };
+
+    const closeDialog = () => {
+      if (!dialog) return;
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+      document.documentElement.classList.remove('gallery-modal-open');
+      if (lastTrigger) lastTrigger.focus();
+      lastTrigger = null;
+    };
+
+    allOpeners.forEach((opener) => {
+      opener.addEventListener('click', () => {
+        if (moved) {
+          moved = false;
+          return;
+        }
+        openDialog(opener);
+      });
+    });
+
+    closeButton?.addEventListener('click', closeDialog);
+    prevDialogBtn?.addEventListener('click', () => showByIndex(current - 1));
+    nextDialogBtn?.addEventListener('click', () => showByIndex(current + 1));
+
+    dialog?.addEventListener('click', (event) => {
+      if (event.target === dialog) closeDialog();
+    });
+    dialog?.addEventListener('close', () => {
+      document.documentElement.classList.remove('gallery-modal-open');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!dialog?.open) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); showByIndex(current - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); showByIndex(current + 1); }
+    });
+  }
+</script>
