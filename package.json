@@ -2,6 +2,7 @@
   "name": "arjun-ms-portfolio",
   "type": "module",
   "version": "1.0.0",
+  "packageManager": "pnpm@10.8.1",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -17,5 +18,12 @@
   },
   "devDependencies": {
     "@types/three": "~0.187.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "core-js",
+      "esbuild",
+      "sharp"
+    ]
   }
 }
