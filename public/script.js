@@ -3,7 +3,7 @@
 // surviving tab closures and avoiding bot-protection blocks.
 
 // const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyzizc_QGW_ovOiTOm5FWMH1f8YVoRtVauPKC8M_zJmXb1Cr8I927fgjmynZ4FxKcmX/exec';
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw_qLHGQrltbc4VBAliDN-5Zz3RJ201qbCdYwcYJhLPG_mMqbbOUBv6uoP8-lBBA4S8/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBQfm2KIKGzfWC9RoweIGlXhDxza0I4oo868WL6N99pmclNds1t6GsG_44r768yCtF/exec';
 const AUDIENCEFUL_URL = 'https://app.audienceful.com/api/subscribe/MmBamKh8nFJVSJZuQrNPMi/';
 
 // Referral program: same Apps Script endpoint, new action parameter.
