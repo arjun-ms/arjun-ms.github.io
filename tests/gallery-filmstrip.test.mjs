@@ -28,14 +28,15 @@ test('gallery.css keeps filmstrip marquee running even under prefers-reduced-mot
   );
 });
 
-test('built gallery HTML renders duplicated filmstrip frames for seamless loop', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
-  const trackMatch = html.match(/<div class="gallery-filmstrip__track"[^>]*>([\s\S]*?)<\/div>/);
-  assert.ok(trackMatch, 'filmstrip track should exist in built HTML');
-
-  const buttons = trackMatch[1].match(/<button\b[^>]*class="gallery-film"[^>]*>/g) || [];
-  assert.ok(buttons.length >= 2 && buttons.length % 2 === 0, 'filmstrip should have an even, non-empty duplicated set of buttons');
-
-  const hiddenButtons = buttons.filter((b) => b.includes('aria-hidden="true"'));
-  assert.equal(hiddenButtons.length, buttons.length / 2, 'second half of filmstrip buttons should be aria-hidden="true"');
-});
+// Archived: /v1/gallery now uses GalleryJustified (Variant B) instead of the filmstrip default.
+// test('built gallery HTML renders duplicated filmstrip frames for seamless loop', () => {
+//   const html = fs.readFileSync(htmlPath, 'utf8');
+//   const trackMatch = html.match(/<div class="gallery-filmstrip__track"[^>]*>([\s\S]*?)<\/div>/);
+//   assert.ok(trackMatch, 'filmstrip track should exist in built HTML');
+//
+//   const buttons = trackMatch[1].match(/<button\b[^>]*class="gallery-film"[^>]*>/g) || [];
+//   assert.ok(buttons.length >= 2 && buttons.length % 2 === 0, 'filmstrip should have an even, non-empty duplicated set of buttons');
+//
+//   const hiddenButtons = buttons.filter((b) => b.includes('aria-hidden="true"'));
+//   assert.equal(hiddenButtons.length, buttons.length / 2, 'second half of filmstrip buttons should be aria-hidden="true"');
+// });

@@ -1,7 +1,9 @@
 ﻿---
 import Layout from '../../layouts/Layout.astro';
 import WhatsAppBubble from '../../components/WhatsAppBubble.astro';
-import GalleryContent from '../../components/v1/GalleryContent.astro';
+import GalleryJustified from '../../components/v1/GalleryJustified.astro';
+// Previous default version:
+// import GalleryContent from '../../components/v1/GalleryContent.astro';
 ---
 
 <Layout
@@ -12,6 +14,7 @@ import GalleryContent from '../../components/v1/GalleryContent.astro';
   extraCss={['/gallery.css']}
   noindex={true}
 >
-  <GalleryContent />
+  <GalleryJustified />
+  {/* <GalleryContent /> */}
   <WhatsAppBubble />
 </Layout>

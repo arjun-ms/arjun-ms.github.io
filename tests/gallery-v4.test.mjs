@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const protoPath = path.join(root, 'src', 'components', 'v1', 'GalleryV4Prototype.astro');
-const builtHtmlPath = path.join(root, 'dist', 'v1', 'gallery-v4', 'index.html');
+const galleryComponentPath = path.join(root, 'src', 'components', 'v1', 'GalleryJustified.astro');
+const builtHtmlPath = path.join(root, 'dist', 'v1', 'gallery', 'index.html');
 
 test('readImageDimensions returns EXIF-oriented natural dimensions for JPEG and WebP gallery photos', async () => {
   const { readImageDimensions } = await import('../src/components/v1/imageDimensions.ts');
@@ -28,13 +28,11 @@ test('readImageDimensions returns EXIF-oriented natural dimensions for JPEG and 
   }
 });
 
-test('GalleryV4Prototype preserves vertical scroll reveal even under prefers-reduced-motion', () => {
-  const src = fs.readFileSync(protoPath, 'utf8');
+test('GalleryJustified preserves vertical scroll reveal even under prefers-reduced-motion', () => {
+  const src = fs.readFileSync(galleryComponentPath, 'utf8');
 
-  // Script must not dump .is-visible on all plates when reduceMotion is true
   assert.doesNotMatch(src, /if\s*\(\s*reduceMotion\s*\|\|\s*!\('IntersectionObserver' in window\)/);
 
-  // Scoped CSS must not disable .collage-plate reveal transitions under prefers-reduced-motion
   const reducedMatch = src.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\s*\}/);
   if (reducedMatch) {
     assert.doesNotMatch(reducedMatch[1], /\.collage-plate[\s\S]*?opacity:\s*1\s*!important/);
@@ -42,12 +40,14 @@ test('GalleryV4Prototype preserves vertical scroll reveal even under prefers-red
   }
 });
 
-test('built gallery-v4 HTML gives every plate its exact orientation-corrected aspect ratio with no forced crops', async () => {
+test('built /v1/gallery HTML gives every plate its exact orientation-corrected aspect ratio with no forced crops', async () => {
   const { readImageDimensions } = await import('../src/components/v1/imageDimensions.ts');
   const html = fs.readFileSync(builtHtmlPath, 'utf8');
 
+  assert.equal(html.includes('data-prototype-switcher'), false, 'finalized /v1/gallery must not include prototype switcher');
+
   const plateMatches = [...html.matchAll(/<figure\b[^>]*class="[^"]*collage-plate[^"]*"[^>]*style="([^"]*)"[^>]*>[\s\S]*?<img\b[^>]*src="([^"]+)"/g)];
-  assert.ok(plateMatches.length >= 250, `expected all 3 variant panels of plates in built HTML, got ${plateMatches.length}`);
+  assert.ok(plateMatches.length >= 80, `expected all gallery plates in built HTML, got ${plateMatches.length}`);
 
   for (const [, styleAttr, imgSrc] of plateMatches) {
     const arMatch = styleAttr.match(/aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
