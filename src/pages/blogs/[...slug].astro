@@ -14,7 +14,7 @@ const { post } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<Layout title={`${post.data.title} - Arjun M S`} description={post.data.description} activeNav="blogs">
+<Layout title={`${post.data.title} - Arjun M S`} description={post.data.description} activeNav="blogs" published={post.data.pubDate} articleAuthor={post.data.author}>
   <article class="blog-detail-container" style="max-width: 720px; margin: 0 auto; padding-top: 1rem;">
     <a href="/blogs" style="display: inline-block; margin-bottom: 1.5rem; color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">
       &larr; Back to all writings

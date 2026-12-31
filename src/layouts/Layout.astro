@@ -1,4 +1,7 @@
 ---
+import { pageGraph } from '../lib/search';
+import PostHog from '../components/posthog.astro';
+
 interface Props {
   title?: string;
   description?: string;
@@ -6,6 +9,8 @@ interface Props {
   extraCss?: string[];
   basePath?: string;
   noindex?: boolean;
+  published?: Date;
+  articleAuthor?: string;
 }
 
 const {
@@ -14,7 +19,9 @@ const {
   activeNav = 'home',
   extraCss = [],
   basePath = '',
-  noindex = false
+  noindex = false,
+  published,
+  articleAuthor
 } = Astro.props;
 
 const withBase = (path: string) => {
@@ -25,9 +32,10 @@ const withBase = (path: string) => {
 const site = Astro.site ?? new URL('https://arjun-ms.github.io');
 const canonicalURL = new URL(Astro.url.pathname, site).href;
 const ogImageURL = new URL('/assets/og-image.jpg', site).href;
-const ogType = activeNav === 'home' ? 'profile' : 'website';
+const isPreview = noindex || Astro.url.pathname.startsWith('/v1/');
+const verification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const ogType = published ? 'article' : activeNav === 'home' ? 'profile' : 'website';
 
-import PostHog from '../components/posthog.astro';
 ---
 
 <!DOCTYPE html>
@@ -38,7 +46,10 @@ import PostHog from '../components/posthog.astro';
     <title>{title}</title>
     <meta name="description" content={description}>
     <link rel="canonical" href={canonicalURL}>
-    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}>
+    <meta name="robots" content={isPreview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}>
+
+    {!isPreview && <script type="application/ld+json" set:html={pageGraph(canonicalURL, title, description, published, articleAuthor)}></script>}
+    {Astro.url.pathname === '/' && verification && <meta name="google-site-verification" content={verification} />}
 
     <!-- Open Graph / link previews -->
     <meta property="og:type" content={ogType}>
